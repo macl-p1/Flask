@@ -1,0 +1,22 @@
+app.py
+
+static folder:
+css
+images
+js
+
+gitignore
+
+templates folder:
+
+requirements.txt
+
+files which are large in size and not needed for deployment can be added to .gitignore to avoid pushing them to the repository.
+.env and other sensitive files should also be added to .gitignore to prevent accidental exposure of secrets.
+what is pip freeze ?
+always use virtual env
+
+what are templates 
+what is jinja2
+
+ 
