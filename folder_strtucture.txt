@@ -22,6 +22,7 @@ using jinja2 we can dynamically display data params in html from python code, ev
  
  extends and include keywords are used to inherit templates in jinja. 
 extends is used to inherit the base template and include is used to include a template inside another template.
+one template can only extend only one template , but a template can include multiple components
 how is a jinja comment different from a normal comment
 what is a jinja block what happens if we put some content inside it in base.html  
 
