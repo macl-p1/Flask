@@ -18,5 +18,5 @@ always use virtual env
 
 what are templates 
 what is jinja2
-using jinja2 we can dynamically display data params in html from python code, evaluate expressions , add filters    
+using jinja2 we can dynamically display data params in html from python code, evaluate expressions , add filters , loops and etc    
  
