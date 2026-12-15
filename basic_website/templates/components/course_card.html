@@ -1,0 +1,7 @@
+<article class="card">
+  <span class="badge">{{ course.level }}</span>
+  <h3>{{ course.title }}</h3>
+  <p>{{ course.description }}</p>
+  <p class="meta">{{ course.duration }} &middot; {{ "Free" if course.price == 0 else "$" ~ course.price }}</p>
+  <a class="btn" href="{{ url_for('course_detail', course_id=course.id) }}">View course</a>
+</article>

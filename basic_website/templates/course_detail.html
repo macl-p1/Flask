@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('courses') }}">&larr; Back to courses</a>
+<h2>{{ course.title }}</h2>
+<p><span class="badge">{{ course.level }}</span> {{ course.duration }} &middot; {{ "Free" if course.price == 0 else "$" ~ course.price }}</p>
+<p>{{ course.description }}</p>
+<h3>What you'll learn</h3>
+<ul>
+  {% for topic in course.topics %}<li>{{ topic }}</li>{% endfor %}
+</ul>
+<a class="btn" href="{{ url_for('contact') }}">Enroll</a>
+{% endblock %}

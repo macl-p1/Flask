@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h2>Learn something new today</h2>
+  <p>Practical, beginner-friendly courses on programming and web development.</p>
+  <a class="btn" href="{{ url_for('courses') }}">Browse all courses</a>
+</section>
+<h2>Featured courses</h2>
+<div class="grid">
+  {% for course in courses %}{% include "components/course_card.html" %}{% endfor %}
+</div>
+{% endblock %}

@@ -29,3 +29,5 @@ what is a jinja block what happens if we put some content inside it in base.html
 what is url_for() function why do we need it ?   
 
 components - all the reusable stuff 
+
+static folder : server side rendering and served to client 
