@@ -1,0 +1,209 @@
+==========================================================================
+ PHASE 0: HTTP, SERVERS AND WSGI  (Python standard library only)
+==========================================================================
+
+FILES IN THIS FOLDER
+--------------------
+  01_raw_socket_server.py  -> HTTP is just text sent over a TCP connection
+  02_http_server.py        -> Query strings, POST bodies, JSON, redirects, status codes
+  03_wsgi_app.py           -> The interface between a server and a Python app
+  04_mini_flask.py         -> A ~60-line Flask clone: routing, decorators, Request/Response
+
+Run each with:  python3 <file>.py
+The test commands are in the comment at the top of each file.
+Type them out yourself instead of copy-pasting.
+
+
+--------------------------------------------------------------------------
+1. WHAT HAPPENS WHEN YOU VISIT A URL
+--------------------------------------------------------------------------
+Take:  http://localhost:8002/greet?name=Ajay
+
+  Scheme        http        the protocol to use
+  Host          localhost   DNS turns a name like google.com into an IP address
+  Port          8002        which program on that machine gets the request
+                            (defaults: 80 for HTTP, 443 for HTTPS)
+  Path          /greet      which resource you want; this is what routing looks at
+  Query string  ?name=Ajay  extra key=value data, visible in the URL
+
+The browser opens a TCP connection (a reliable two-way pipe) to that IP and
+port and sends text through it. That is the whole job of socket.accept()
+and recv() in file 01.
+
+Full chain:  URL -> DNS lookup -> TCP connection -> HTTP request text
+             -> server -> HTTP response text -> browser renders it
+
+
+--------------------------------------------------------------------------
+2. WHAT A REQUEST AND A RESPONSE LOOK LIKE
+--------------------------------------------------------------------------
+Run file 01 and open it in a browser. The terminal prints the raw request:
+
+  GET /hello HTTP/1.1            <- request line: METHOD PATH VERSION
+  Host: localhost:8001           <- headers (key: value)
+  User-Agent: Mozilla/5.0 ...
+  Accept: text/html
+                                 <- blank line ends the headers
+  (body; empty for GET)
+
+Your server writes the response back in the same format:
+
+  HTTP/1.1 200 OK                <- status line
+  Content-Type: text/html        <- tells the browser how to interpret the body
+  Content-Length: 15             <- tells it how many bytes to read
+                                 <- blank line
+  <h1>Hello!</h1>                <- body
+
+KEY POINT: every web framework, Flask included, is doing this underneath.
+It parses the request text into an object, calls your function, and turns
+what it returns back into response text.
+
+
+--------------------------------------------------------------------------
+3. HTTP METHODS
+--------------------------------------------------------------------------
+  Method   Meaning                     Has a body?   Safe to repeat?
+  ------   -------------------------   -----------   ---------------------------
+  GET      Read something              No            Yes (idempotent)
+  POST     Create or submit something  Yes           No: two POSTs can create two orders
+  PUT      Replace something           Yes           Yes
+  PATCH    Partially update something  Yes           Usually
+  DELETE   Remove something            Optional      Yes
+
+IDEMPOTENT means doing it once or ten times leaves the server in the same
+state. Interviewers like this word.
+
+
+--------------------------------------------------------------------------
+4. WHERE DATA TRAVELS: QUERY STRING VS BODY
+--------------------------------------------------------------------------
+In file 02:
+
+* /greet?name=Ajay
+    The data is IN THE URL, read with parse_qs(url.query).
+    Use this for searches and filters.
+    Don't put passwords here: URLs end up in logs and browser history.
+
+* POST /submit  with body  name=Ajay&age=21
+    The data is IN THE BODY. The server reads exactly Content-Length bytes
+    from the connection. HTML forms send this format:
+    application/x-www-form-urlencoded
+
+* JSON bodies ({"name": "Ajay"}) work the same way, just with
+    Content-Type: application/json. APIs use this.
+
+In Flask these become:
+    request.args               (query string)
+    request.form / request.json (body)
+You have now built what each of those does.
+
+
+--------------------------------------------------------------------------
+5. STATUS CODES
+--------------------------------------------------------------------------
+  2xx  success
+       200 OK
+       201 Created     (after a successful POST)
+       204 No Content
+
+  3xx  redirect
+       301 permanent, 302 temporary.
+       The server sends a Location header and the BROWSER MAKES A SECOND
+       REQUEST to that URL. Check with:  curl -v http://localhost:8002/old-page
+
+  4xx  your mistake (the client)
+       400 bad input
+       401 not logged in
+       403 logged in but not allowed
+       404 not found
+       405 wrong method
+
+  5xx  our mistake (the server)
+       500 the code crashed
+       502 / 503 the server behind the proxy is down or overloaded
+
+INTERVIEW TIP: 401 vs 403 comes up all the time.
+  401 = "who are you?"
+  403 = "I know who you are, and you can't do this."
+
+
+--------------------------------------------------------------------------
+6. HEADERS
+--------------------------------------------------------------------------
+Headers are metadata about the request or response. Common ones:
+
+  Content-Type          the format of the body (text/html, application/json)
+  Content-Length        the size of the body in bytes
+  Location              where to go on a redirect
+  User-Agent            which client sent the request
+                        (file 02's /api/status echoes it back)
+  Cookie / Set-Cookie   covered properly in Phase 3
+  Authorization         carries tokens, covered in Phase 4
+
+
+--------------------------------------------------------------------------
+7. HTTP IS STATELESS
+--------------------------------------------------------------------------
+Each request is independent. The server DOES NOT REMEMBER you between
+requests. In file 01, each connection is accepted, answered and closed.
+
+That's why logins need cookies or tokens, which is the main topic of
+Phase 3. Keep this in mind until then.
+
+
+--------------------------------------------------------------------------
+8. WSGI (file 03)
+--------------------------------------------------------------------------
+WHY IT EXISTS: there are many servers (Gunicorn, uWSGI, wsgiref) and many
+frameworks (Flask, Django). WSGI (PEP 3333) is the standard interface
+between them, so any server can run any framework.
+
+The whole contract:
+
+    def app(environ, start_response):
+        start_response("200 OK", [("Content-Type", "text/plain")])
+        return [b"body bytes"]
+
+  environ         a dict the SERVER builds from the raw request:
+                  REQUEST_METHOD, PATH_INFO, QUERY_STRING,
+                  HTTP_* headers (User-Agent -> HTTP_USER_AGENT),
+                  wsgi.input (a stream to read the body from)
+  start_response  the app calls it with the status and headers
+  return value    an iterable of bytes, which is the body
+
+THE INTERVIEW-READY SENTENCE:
+  "A Flask app object is a WSGI callable. Gunicorn receives the HTTP
+   request, builds the environ dict, calls app(environ, start_response),
+   and sends whatever Flask returns back to the client."
+
+
+--------------------------------------------------------------------------
+9. WHAT A FRAMEWORK ADDS (file 04)
+--------------------------------------------------------------------------
+MiniFlask shows what Flask does at its core:
+
+ 1. __call__ makes the app object callable, which is why Gunicorn can call
+    app(...) directly.
+
+ 2. @app.route(...) is just a decorator. It doesn't wrap your function.
+    It REGISTERS it in a list of (URL pattern, methods, function) entries.
+    Flask's version is called the URL map, and it comes from Werkzeug.
+
+ 3. Dynamic segments like <name> become regex groups, and the matched
+    values are passed to your function as keyword arguments.
+
+ 4. Dispatch: match the path, check the method (405 if it doesn't match),
+    and return 404 if nothing matches.
+
+ 5. Request object: wraps environ so you can write request.args instead of
+    parsing strings yourself.
+
+ 6. Response conversion: a string becomes HTML and a dict becomes JSON.
+    Flask does exactly this.
+
+One difference: here, request is passed into each function. In real Flask,
+request is a global-looking object that's actually specific to each request
+(a "context local"). That's a Phase 2 topic, and you'll appreciate the trick
+more after doing it the explicit way.
+
+
