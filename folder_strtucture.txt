@@ -24,3 +24,7 @@ using jinja2 we can dynamically display data params in html from python code, ev
 extends is used to inherit the base template and include is used to include a template inside another template.
 how is a jinja comment different from a normal comment
 what is a jinja block what happens if we put some content inside it in base.html  
+
+what is url_for() function why do we need it ?   
+
+components - all the reusable stuff 
