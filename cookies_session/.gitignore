@@ -1,0 +1,12 @@
+# Virtual environment
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Secrets and local settings
+.env
+
+# Flask instance folder (local database, config)
+instance/
