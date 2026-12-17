@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Flask Course</title>
+</head>
+<body>
+    <header>
+        <h1>Mohit Decodes</h1>
+    <hr>
+    {% include "components/navbar.html" %}
+    </header>
+
+    {% block content%}
+    {% endblock %}
+    
+    {% include "components/footer.html" %}
+    <script src="{{url_for('static',filename='js/script.js')}}"></script>
+</body>
+</html>
