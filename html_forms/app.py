@@ -13,10 +13,10 @@ def about():
 @app.route("/contact" , methods=["GET", "POST"])
 def contact():
     if request.method == "POST":
-        name = request.form.get("username")
+        user_name = request.form.get("username")
         email = request.form.get("email")
         message = request.form.get("message")
-        return f"Thank you, {name}! We have received your message.\nEmail: {email}\nMessage: {message}"
+        return render_template("contact.html",user_name=user_name, email=email, message=message)
     return render_template("contact.html")
 
 @app.route("/search")
